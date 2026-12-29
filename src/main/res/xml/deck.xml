@@ -1,9 +1,9 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:previewLayout="@layout/preview"
-    android:minWidth="250dp" android:minHeight="110dp"
+    android:minWidth="250dp" android:minHeight="140dp"
     android:targetCellWidth="4" android:targetCellHeight="2"
-    android:resizeMode="horizontal|vertical" android:minResizeWidth="240dp"
-    android:minResizeHeight="100dp" android:initialLayout="@layout/deck"
+    android:resizeMode="horizontal|vertical" android:minResizeWidth="150dp"
+    android:minResizeHeight="115dp" android:initialLayout="@layout/deck"
     android:configure="io.github.xiahongze.daydeck.Setup"
     android:widgetFeatures="reconfigurable|configuration_optional"
     android:updatePeriodMillis="0" android:widgetCategory="home_screen"/>

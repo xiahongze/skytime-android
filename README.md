@@ -26,7 +26,7 @@ All instances share one location and app selection. The clock follows the phone'
 
 ## Widget stacks on Motorola
 
-[Motorola requires the widgets in a stack to have the same grid size](https://help.motorola.com/hc/3686/17/global/en-us/CGd0e407.html). Long-press the existing widget, choose the stack action and select the matching Skytime entry. If the size differs, resize the existing widget first where supported. The launcher controls which entries are offered.
+[Motorola requires the widgets in a stack to have the same grid size](https://help.motorola.com/hc/3687/17/global/en-gb/CGd0e407.html). On the moto g86 power 5G, hold the existing widget and drag it to **Edit stack** at the top right. Tap **Add more widgets** and search for **Skytime**. Expand the result to see the available sizes. Placing two widgets on top of each other can leave them overlapping. If the size differs, resize the existing widget first where supported. The launcher controls which entries are offered.
 
 - **Skytime Clock & Weather** starts at 4 × 2 and supports transparent and blue card layouts.
 - **Skytime Compact** starts at 2 × 2. It uses the transparent clock with a shorter weather line. Tap its gear to change settings.
