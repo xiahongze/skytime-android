@@ -4,7 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.net.Uri;
-import android.location.*;
+import android.appwidget.AppWidgetManager;
 import android.os.*;
 import android.provider.Settings;
 
@@ -17,7 +17,9 @@ public class Setup extends Activity {
     LinearLayout panel;
     EditText city;
     Spinner apps;
-    CheckBox card;
+    CheckBox card, follow;
+    boolean waitingForPermission;
+    int widgetId;
     Button search;
     TextView status;
     List<String> packages = new ArrayList<>();
@@ -47,6 +49,16 @@ public class Setup extends Activity {
         });
         setContentView(scroll);
         SharedPreferences prefs = Deck.prefs(this);
+        widgetId = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
+        if (widgetId != 0) {
+            setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId));
+            UpdateJob.schedule(this);
+            Deck.render(this);
+            Button done = new Button(this);
+            done.setText("Done");
+            done.setOnClickListener(v -> finish());
+            panel.addView(done);
+        }
         label("Skytime", 34);
         label("Tap the time for alarms, the date for your calendar and the temperature for your chosen app.", 16);
         card = new CheckBox(this);
@@ -60,25 +72,32 @@ public class Setup extends Activity {
         label("Weather app", 19);
         apps = new Spinner(this);
         PackageManager pm = getPackageManager();
-        List<ResolveInfo> choices = pm.queryIntentActivities(
-            new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
-        choices.sort(new ResolveInfo.DisplayNameComparator(pm));
         List<String> names = new ArrayList<>();
-        packages.add("");
-        names.add("Skytime settings");
         int selected = 0;
-        for (ResolveInfo item : choices) {
-            String pkg = item.activityInfo.packageName;
-            if (packages.contains(pkg) || pkg.equals(getPackageName())) continue;
-            String name = item.loadLabel(pm).toString();
-            if (pkg.equals(prefs.getString("app", null)) ||
-                (!prefs.contains("app") && pkg.equals("au.gov.bom.metview"))) selected = names.size();
-            names.add(name);
+        for (String pkg : Deck.APPS) {
+            Intent launch = pm.getLaunchIntentForPackage(pkg);
+            if (launch == null) continue;
+            ResolveInfo info = pm.resolveActivity(launch, 0);
+            if (info == null) continue;
+            if (pkg.equals(prefs.getString("app", ""))) selected = names.size();
+            names.add(info.loadLabel(pm).toString());
             packages.add(pkg);
+        }
+        if (names.isEmpty()) {
+            names.add("No supported weather app installed");
+            packages.add("");
+            apps.setEnabled(false);
         }
         apps.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
         apps.setSelection(selected);
         panel.addView(apps);
+        apps.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) {}
+            public void onItemSelected(AdapterView<?> parent, View view, int index, long id) {
+                prefs.edit().putString("app", packages.get(index)).apply();
+                Deck.render(Setup.this);
+            }
+        });
         label("Refresh interval", 19);
         Spinner interval = new Spinner(this);
         int[] minutes = {15, 30, 60};
@@ -96,26 +115,23 @@ public class Setup extends Activity {
         panel.addView(interval);
         label("Android may delay updates to conserve battery.", 14);
         Button refresh = new Button(this);
-        refresh.setText("Save app and refresh now");
-        refresh.setOnClickListener(v -> {
-            if (!prefs.contains("coords")) { message("Choose a location first."); return; }
-            prefs.edit().putString("app", packages.get(apps.getSelectedItemPosition())).apply();
-            status.setText("Refreshing…");
-            Deck.worker.execute(() -> {
-                Deck.refresh(this);
-                message(prefs.getBoolean("failed", false) ? "Could not refresh. Check your connection." :
-                    prefs.getString("place", "") + " · " + prefs.getString("temp", "") + " · " +
-                    prefs.getString("condition", "") + " · " +
-                    android.text.format.DateFormat.format("HH:mm", prefs.getLong("stamp", 0)));
-            });
-        });
+        refresh.setText("Refresh now");
+        refresh.setOnClickListener(v -> refreshWeather());
         panel.addView(refresh);
         label("Weather location", 19);
-        Button here = new Button(this);
-        here.setText("Use current location once");
-        here.setOnClickListener(v -> locate());
-        panel.addView(here);
-        label("Saves an approximate location for future forecasts. Tap again when you move. No background tracking.", 14);
+        follow = new CheckBox(this);
+        follow.setText("Follow my location");
+        follow.setChecked(prefs.getBoolean("follow", false));
+        follow.setOnClickListener(v -> {
+            if (!follow.isChecked()) {
+                setFollow(false);
+            } else {
+                follow.setChecked(false);
+                enableFollow();
+            }
+        });
+        panel.addView(follow);
+        label("Checks approximate location at each refresh, even when Skytime is closed. Sends rounded coordinates to Open-Meteo. Turn off to restore your saved city, or choose a new city below.", 14);
         city = new EditText(this);
         city.setSingleLine();
         city.setHint("City or suburb");
@@ -125,25 +141,8 @@ public class Setup extends Activity {
         search.setText("Find location and save");
         panel.addView(search);
         status = label("", 16);
-        label("BOM notifications", 19);
-        label("Optional. Android grants broad notification access. Skytime only displays the newest active BOM title and count. Enable warnings in BOM Weather for the places you want. Dismissing a notification removes it here.", 14);
-        Button alerts = new Button(this);
-        alerts.setText("Manage notification access");
-        alerts.setOnClickListener(v -> {
-            Intent settings = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-            if (Build.VERSION.SDK_INT >= 30) {
-                settings = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
-                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
-                        new ComponentName(this, Bulletins.class).flattenToString());
-            }
-            try { startActivity(settings); }
-            catch (ActivityNotFoundException ex) {
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            }
-        });
-        panel.addView(alerts);
         android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(this);
-        if (manager.isRequestPinAppWidgetSupported()) {
+        if (widgetId == 0 && manager.isRequestPinAppWidgetSupported()) {
             Button pin = new Button(this);
             pin.setText("Add widget to home screen");
             pin.setOnClickListener(v -> manager.requestPinAppWidget(new ComponentName(this, Deck.class), null, null));
@@ -154,63 +153,74 @@ public class Setup extends Activity {
         search.setOnClickListener(v -> find(city.getText().toString().trim()));
     }
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private LocationListener listener;
-    private final Runnable timeout = () -> {
-        stopLocating();
-        message("Location unavailable. Check location settings or search by suburb.");
-    };
-
-    void stopLocating() {
-        handler.removeCallbacks(timeout);
-        if (listener != null) getSystemService(LocationManager.class).removeUpdates(listener);
-        listener = null;
+    void refreshWeather() {
+        SharedPreferences prefs = Deck.prefs(this);
+        if (!prefs.getBoolean("follow", false) && !prefs.contains("coords")) {
+            message("Choose a city or enable Follow my location.");
+            return;
+        }
+        status.setText("Refreshing…");
+        Deck.worker.execute(() -> {
+            Deck.refresh(this);
+            boolean local = prefs.getBoolean("follow", false);
+            if (prefs.getBoolean("failed", false)) {
+                message(local ? "Refresh failed. Check location services, background permission and internet."
+                    : "Refresh failed. Check your internet connection.");
+                return;
+            }
+            message((local ? "Current location" : prefs.getString("place", "")) +
+                " · " + prefs.getString("temp", "") + " · " + prefs.getString("condition", "") +
+                " · " + android.text.format.DateFormat.format("HH:mm", prefs.getLong("stamp", 0)));
+        });
     }
 
-    @Override protected void onDestroy() {
-        stopLocating();
-        super.onDestroy();
+    void setFollow(boolean enabled) {
+        follow.setChecked(enabled);
+        Deck.prefs(this).edit().putBoolean("follow", enabled).remove("stamp").remove("temp")
+            .remove("condition").remove("failed").apply();
+        Deck.render(this);
+        refreshWeather();
     }
 
-    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(request, permissions, results);
-        if (request == 10 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) locate();
-        else message("Location permission declined. Search by city instead.");
-    }
-
-    void locate() {
+    void enableFollow() {
+        if (Position.allowed(this)) { setFollow(true); return; }
         if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 10);
             return;
         }
-        stopLocating();
-        status.setText("Finding approximate location…");
-        LocationManager manager = getSystemService(LocationManager.class);
-        listener = new LocationListener() {
-            public void onLocationChanged(Location point) {
-                if (listener != this) return;
-                stopLocating();
-                JSONObject place = new JSONObject();
-                try {
-                    place.put("latitude", Math.round(point.getLatitude() * 100) / 100.0);
-                    place.put("longitude", Math.round(point.getLongitude() * 100) / 100.0);
-                    place.put("name", "Current location");
-                    city.setText("");
-                    save(place);
-                } catch (JSONException error) { message("Invalid coordinates."); }
-            }
-            public void onProviderEnabled(String name) {}
-            public void onProviderDisabled(String name) {}
-            public void onStatusChanged(String name, int state, Bundle extras) {}
-        };
-        try {
-            handler.postDelayed(timeout, 20000);
-            manager.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listener, Looper.getMainLooper());
-        } catch (IllegalArgumentException | SecurityException ex) { timeout.run(); }
+        new AlertDialog.Builder(this).setTitle("Allow background location?")
+            .setMessage("Skytime needs approximate location when the widget refreshes in the background. Choose Permissions → Location → Allow all the time. You can keep a fixed city instead.")
+            .setNegativeButton("Keep fixed city", null)
+            .setPositiveButton("Continue", (dialog, which) -> {
+                if (Build.VERSION.SDK_INT == 29) {
+                    requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 11);
+                } else {
+                    waitingForPermission = true;
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+                }
+            }).show();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (waitingForPermission) {
+            waitingForPermission = false;
+            if (Position.allowed(this)) setFollow(true);
+            else message("Background permission missing. Kept your saved city.");
+        } else if (follow.isChecked() && !Position.allowed(this)) {
+            setFollow(false);
+            message("Location permission removed. Follow mode is off.");
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) enableFollow();
+        else message("Permission declined. Kept your saved city.");
     }
 
     void find(String query) {
-        stopLocating();
         if (query.length() < 2) { status.setText("Enter at least two letters."); return; }
         search.setEnabled(false);
         status.setText("Searching…");
@@ -243,19 +253,9 @@ public class Setup extends Activity {
     }
 
     void save(JSONObject place) {
-        String app = packages.get(apps.getSelectedItemPosition());
         String coords = "latitude=" + place.optDouble("latitude") + "&longitude=" + place.optDouble("longitude");
-        search.setEnabled(false);
-        status.setText("Getting weather…");
-        Deck.worker.execute(() -> {
-            SharedPreferences p = Deck.prefs(this);
-            SharedPreferences.Editor edit = p.edit();
-            if (!coords.equals(p.getString("coords", ""))) edit.remove("stamp").remove("temp").remove("condition");
-            edit.putString("coords", coords).putString("place", place.optString("name")).putString("app", app).apply();
-            Deck.refresh(this);
-            message(p.getBoolean("failed", false) ? "Saved. Weather unavailable. Try again later." :
-                "Saved · " + p.getString("temp", "") + " " + p.getString("condition", "")
-                + "\nLong-press your home screen and select Widgets → Skytime.");
-        });
+        city.setText(place.optString("name"));
+        Deck.prefs(this).edit().putString("coords", coords).putString("place", place.optString("name")).apply();
+        setFollow(false);
     }
 }

@@ -4,6 +4,9 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class DeckTest {
+    @Test public void roundsLocationBeforeQuery() {
+        assertEquals("latitude=-33.87&longitude=151.21", Position.rounded(-33.8721, 151.207));
+    }
     @Test public void traceDrizzleUsesCloudCover() {
         assertEquals(0, Deck.iconCode(51, 0.03, 17));
         assertEquals(3, Deck.iconCode(51, 0.01, 95));

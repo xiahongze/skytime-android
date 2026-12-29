@@ -8,7 +8,7 @@ A resizable Android home screen widget with a live clock, today's date and curre
 | --- | --- |
 | Clock | Your alarm app |
 | Date | Your calendar |
-| Weather | BOM Weather if installed at first setup, or another launcher app you choose |
+| Weather | Your selected weather app, or Skytime settings if unavailable |
 
 The widget gets its reading from [Open-Meteo](https://open-meteo.com/). Choosing an app changes the shortcut. For example, tapping the temperature can open the Bureau of Meteorology's BOM Weather app, which may show a different temperature or location. For official warnings use the Bureau directly.
 
@@ -16,9 +16,11 @@ The widget gets its reading from [Open-Meteo](https://open-meteo.com/). Choosing
 
 1. On Android 8 or later, visit [Releases](https://github.com/xiahongze/skytime-android/releases). Expand **Assets** on the newest release, including prereleases, and download **Skytime.apk**. The ZIP and tar.gz files contain source code.
 2. Open the APK. If Android asks, allow your browser or file manager to install unknown apps, then turn that permission off after installing. To update, install a newer signed APK over the old version.
-3. Open **Skytime** from your app drawer. Choose an app, enter a city or suburb and tap **Find location and save**. Select the correct region. Use **Save app and refresh now** to change the shortcut later.
+3. Open **Skytime** from your app drawer. Choose an app, enter a city or suburb and tap **Find location and save**. Select the correct region. The picker lists only installed copies of BOM Weather, AccuWeather, The Weather Channel and Windy.com. Changes save immediately.
 4. Tap **Add widget to home screen** and confirm, or long-press an empty home screen area and choose **Widgets → Skytime**. Start at 4 × 2 cells. Long-press and drag the handles to make the clock larger.
 5. Test all three shortcuts. To replace an existing Motorola widget, long-press the old widget and choose **Remove** once you're happy with Skytime.
+
+To edit a widget, long-press it and choose the settings or edit action if offered by the launcher. You can also tap the gear at the top right of the transparent widget, the Open-Meteo line on the blue card, or open Skytime in the app drawer.
 
 All instances share one location and app selection. The clock follows the phone's time zone and 12/24-hour setting. If the selected app disappears, tap the weather to return to setup.
 
@@ -26,17 +28,21 @@ All instances share one location and app selection. The clock follows the phone'
 
 Choose **15 minutes**, **30 minutes** (default) or **1 hour** under **Refresh interval**. Android schedules a network job while you have widgets and can defer it to conserve battery. Your weather shortcut has no effect on the schedule. Refreshing more often may return the same model reading.
 
-**Use current location once** requests approximate location while Skytime is open. It saves rounded coordinates in place of the manual city. Tap again after moving or choose a city to replace them. There is no background tracking.
+### Follow my location
 
-**BOM notifications** are optional. Enable warnings in BOM Weather, then open **Manage notification access** in Skytime and allow access only if comfortable. Android grants access across apps. Skytime filters by the BOM package before reading titles and keeps the latest title and count in memory. Dismissing the notification removes it from the widget. Tap the banner to open BOM. Revoke access in Android settings to stop sharing. On sideloaded builds Android may restrict this permission.
+Turn on **Follow my location** in Skytime. Allow approximate location first. On Android 11 and later, choose **Continue** and open **Permissions → Location → Allow all the time** in Android settings. Return to Skytime and verify the switch is on. Android 10 prompts separately for background access. Fixed city mode requires neither permission.
 
-This mirrors active BOM notifications, including routine notices, for the locations configured in BOM. It cannot list all warnings for the widget coordinates. A missing banner does not mean conditions are safe. Check [official warnings](https://www.bom.gov.au/) directly.
+At each weather refresh, Skytime asks Android for a network location and sends coordinates rounded to two decimal places to Open-Meteo. It keeps no route history. The widget says **Current location**. If a fix fails, the last reading is marked as old. Turn the switch off to restore your saved city, or search for a new city. You can revoke location access in Android settings.
+
+### Warnings
+
+Skytime does not read system notifications. Its current forecast query does not include official warnings. Check [BOM Weather](https://www.bom.gov.au/) directly for alerts.
 
 **Icons** use the current model weather code. For non-freezing drizzle codes 51 and 53 below 0.1 mm in the model interval, Skytime estimates sky conditions from cloud cover instead. This can miss real light drizzle. It does not infer heat warnings from temperature.
 
- The transparent layout shows a weather icon with a gentle two-frame animation. The blue card includes the condition and local weather data time. A failed refresh keeps the last reading marked **Last known**. Tap **Save app and refresh now** to refresh manually. Try a nearby town if your suburb is missing.
+The transparent layout shows a weather icon with a gentle two-frame animation. The blue card includes the condition and local weather data time. A failed refresh keeps the last reading marked **Last known**. Tap **Refresh now** to refresh manually. Try a nearby town if your suburb is missing.
 
-Search text goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) (location data by GeoNames). Forecast requests send the selected coordinates to [Open-Meteo](https://open-meteo.com/en/docs). The app picker lists launcher apps locally. Skytime does not read calendar entries, request GPS access or send the installed app list. The free endpoint is intended for noncommercial use. Review [provider terms](https://open-meteo.com/en/terms) before distribution.
+Search text goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) (location data by GeoNames). Forecast requests send the selected coordinates to [Open-Meteo](https://open-meteo.com/en/docs). The picker checks only supported weather packages locally. Skytime does not read calendar entries, request GPS access or send the installed app list. The free endpoint is intended for noncommercial use. Review [provider terms](https://open-meteo.com/en/terms) before distribution.
 
 ## Develop
 

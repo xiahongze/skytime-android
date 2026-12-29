@@ -14,6 +14,9 @@ import java.util.concurrent.*;
 public class Deck extends AppWidgetProvider {
     static final ExecutorService worker = Executors.newSingleThreadExecutor();
 
+    static final List<String> APPS = Collections.unmodifiableList(Arrays.asList(
+        "au.gov.bom.metview", "com.accuweather.android", "com.weather.Weather", "com.windyty.android"));
+
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences("deck", Context.MODE_PRIVATE);
     }
@@ -53,6 +56,10 @@ public class Deck extends AppWidgetProvider {
     @Override public void onUpdate(Context c, AppWidgetManager manager, int[] ids) {
         render(c);
         UpdateJob.schedule(c);
+        if (prefs(c).getBoolean("follow", false)) {
+            UpdateJob.requestNow(c);
+            return;
+        }
         PendingResult pending = goAsync();
         worker.execute(() -> {
             try { refresh(c); }
@@ -62,16 +69,20 @@ public class Deck extends AppWidgetProvider {
 
     @Override public void onDisabled(Context context) {
         context.getSystemService(android.app.job.JobScheduler.class).cancel(UpdateJob.ID);
+        context.getSystemService(android.app.job.JobScheduler.class).cancel(UpdateJob.NOW);
     }
 
     static void refresh(Context c) {
         SharedPreferences p = prefs(c);
+        boolean follow = p.getBoolean("follow", false);
         String coords = p.getString("coords", "");
-        if (coords.isEmpty()) return;
+        if (!follow && coords.isEmpty()) return;
         try {
+            if (follow) coords = Position.coordinates(c);
+            if (follow != p.getBoolean("follow", false) || (!follow && !coords.equals(p.getString("coords", "")))) return;
             JSONObject now = fetch("https://api.open-meteo.com/v1/forecast?" + coords
                 + "&current=temperature_2m,weather_code,is_day,precipitation,cloud_cover&timeformat=unixtime").getJSONObject("current");
-            if (!coords.equals(p.getString("coords", ""))) return;
+            if (follow != p.getBoolean("follow", false) || (!follow && !coords.equals(p.getString("coords", "")))) return;
             int code = iconCode(now.getInt("weather_code"), now.optDouble("precipitation", -1),
                 now.optInt("cloud_cover", -1));
             p.edit().putString("temp", Math.round(now.getDouble("temperature_2m")) + "°C")
@@ -80,7 +91,7 @@ public class Deck extends AppWidgetProvider {
                 .putString("condition", condition(code))
                 .putLong("stamp", now.getLong("time") * 1000).putBoolean("failed", false).apply();
         } catch (Exception ex) {
-            if (coords.equals(p.getString("coords", ""))) p.edit().putBoolean("failed", true).apply();
+            if (follow == p.getBoolean("follow", false)) p.edit().putBoolean("failed", true).apply();
         }
         render(c);
     }
@@ -97,22 +108,20 @@ public class Deck extends AppWidgetProvider {
         long stamp = p.getLong("stamp", 0);
         boolean failed = p.getBoolean("failed", false);
         boolean stale = failed || System.currentTimeMillis() - stamp > 7200000;
-        String place = p.getString("place", "Skytime");
+        boolean follow = p.getBoolean("follow", false);
+        String place = follow ? (stale && failed ? "Previous location" : "Current location")
+            : p.getString("place", "Skytime");
         String temp = p.getString("temp", "—");
         String detail = stamp == 0 ? (failed ? "Retry setup" :
-            (p.contains("coords") ? "Updating…" : "Set up")) :
+            (follow || p.contains("coords") ? "Updating…" : "Set up")) :
             (stale ? "Last known" : p.getString("condition", ""));
-        String bulletin = Bulletins.title;
         if (card) {
             v.setTextViewText(R.id.place, place);
             v.setTextViewText(R.id.reading, temp);
-            v.setTextViewText(R.id.detail, bulletin == null ? detail : "⚠ BOM · " + bulletin);
-            v.setTextColor(R.id.detail, bulletin == null ? 0xffffffff : 0xffffdf96);
-            v.setTextViewText(R.id.source, "Open-Meteo" + (stamp == 0 ? "" :
+            v.setTextViewText(R.id.detail, detail);
+            v.setTextViewText(R.id.source, "⚙︎ Open-Meteo" + (stamp == 0 ? "" :
                 " · " + android.text.format.DateFormat.format("HH:mm", stamp)));
         } else {
-            v.setViewVisibility(R.id.bulletin, bulletin == null ? android.view.View.GONE : android.view.View.VISIBLE);
-            v.setTextViewText(R.id.bulletin, bulletin == null ? "" : "⚠ BOM · " + bulletin);
             int code = p.getInt("code", -1);
             boolean day = p.getBoolean("day", true);
             boolean show = stamp != 0 && code >= 0 && !stale;
@@ -127,13 +136,12 @@ public class Deck extends AppWidgetProvider {
         }
         link(c, v, R.id.time, new Intent(AlarmClock.ACTION_SHOW_ALARMS));
         link(c, v, R.id.date, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR));
-        String pkg = p.getString("app", "");
-        Intent weather = stamp == 0 || pkg.isEmpty() ? null :
+        link(c, v, card ? R.id.source : R.id.settings, new Intent(c, Setup.class));
+        String pkg = p.getString("app", APPS.get(0));
+        Intent weather = stamp == 0 || !APPS.contains(pkg) ? null :
             c.getPackageManager().getLaunchIntentForPackage(pkg);
         if (weather == null) weather = new Intent(c, Setup.class);
         link(c, v, R.id.weather, weather);
-        Intent bom = c.getPackageManager().getLaunchIntentForPackage(Bulletins.PACKAGE);
-        if (bulletin != null && bom != null) link(c, v, card ? R.id.detail : R.id.bulletin, bom);
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Deck.class), v);
     }
 }
