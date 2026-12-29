@@ -4,7 +4,10 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.*;
 import android.net.Uri;
-import android.os.Bundle;
+import android.location.*;
+import android.os.*;
+import android.provider.Settings;
+
 import android.view.*;
 import android.widget.*;
 import org.json.*;
@@ -44,7 +47,7 @@ public class Setup extends Activity {
         });
         setContentView(scroll);
         SharedPreferences prefs = Deck.prefs(this);
-        label("Dayglance", 34);
+        label("Skytime", 34);
         label("Tap the time for alarms, the date for your calendar and the temperature for your chosen app.", 16);
         card = new CheckBox(this);
         card.setText("Use blue card instead of transparent layout");
@@ -62,7 +65,7 @@ public class Setup extends Activity {
         choices.sort(new ResolveInfo.DisplayNameComparator(pm));
         List<String> names = new ArrayList<>();
         packages.add("");
-        names.add("Dayglance settings");
+        names.add("Skytime settings");
         int selected = 0;
         for (ResolveInfo item : choices) {
             String pkg = item.activityInfo.packageName;
@@ -76,7 +79,43 @@ public class Setup extends Activity {
         apps.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
         apps.setSelection(selected);
         panel.addView(apps);
+        label("Refresh interval", 19);
+        Spinner interval = new Spinner(this);
+        int[] minutes = {15, 30, 60};
+        interval.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+            new String[]{"15 minutes", "30 minutes", "1 hour"}));
+        int current = prefs.getInt("minutes", 30);
+        interval.setSelection(current == 15 ? 0 : current == 60 ? 2 : 1);
+        interval.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) {}
+            public void onItemSelected(AdapterView<?> parent, View view, int index, long id) {
+                prefs.edit().putInt("minutes", minutes[index]).apply();
+                UpdateJob.schedule(Setup.this);
+            }
+        });
+        panel.addView(interval);
+        label("Android may delay updates to conserve battery.", 14);
+        Button refresh = new Button(this);
+        refresh.setText("Save app and refresh now");
+        refresh.setOnClickListener(v -> {
+            if (!prefs.contains("coords")) { message("Choose a location first."); return; }
+            prefs.edit().putString("app", packages.get(apps.getSelectedItemPosition())).apply();
+            status.setText("Refreshing…");
+            Deck.worker.execute(() -> {
+                Deck.refresh(this);
+                message(prefs.getBoolean("failed", false) ? "Could not refresh. Check your connection." :
+                    prefs.getString("place", "") + " · " + prefs.getString("temp", "") + " · " +
+                    prefs.getString("condition", "") + " · " +
+                    android.text.format.DateFormat.format("HH:mm", prefs.getLong("stamp", 0)));
+            });
+        });
+        panel.addView(refresh);
         label("Weather location", 19);
+        Button here = new Button(this);
+        here.setText("Use current location once");
+        here.setOnClickListener(v -> locate());
+        panel.addView(here);
+        label("Saves an approximate location for future forecasts. Tap again when you move. No background tracking.", 14);
         city = new EditText(this);
         city.setSingleLine();
         city.setHint("City or suburb");
@@ -86,6 +125,23 @@ public class Setup extends Activity {
         search.setText("Find location and save");
         panel.addView(search);
         status = label("", 16);
+        label("BOM notifications", 19);
+        label("Optional. Android grants broad notification access. Skytime only displays the newest active BOM title and count. Enable warnings in BOM Weather for the places you want. Dismissing a notification removes it here.", 14);
+        Button alerts = new Button(this);
+        alerts.setText("Manage notification access");
+        alerts.setOnClickListener(v -> {
+            Intent settings = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            if (Build.VERSION.SDK_INT >= 30) {
+                settings = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        new ComponentName(this, Bulletins.class).flattenToString());
+            }
+            try { startActivity(settings); }
+            catch (ActivityNotFoundException ex) {
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            }
+        });
+        panel.addView(alerts);
         android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(this);
         if (manager.isRequestPinAppWidgetSupported()) {
             Button pin = new Button(this);
@@ -98,7 +154,63 @@ public class Setup extends Activity {
         search.setOnClickListener(v -> find(city.getText().toString().trim()));
     }
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private LocationListener listener;
+    private final Runnable timeout = () -> {
+        stopLocating();
+        message("Location unavailable. Check location settings or search by suburb.");
+    };
+
+    void stopLocating() {
+        handler.removeCallbacks(timeout);
+        if (listener != null) getSystemService(LocationManager.class).removeUpdates(listener);
+        listener = null;
+    }
+
+    @Override protected void onDestroy() {
+        stopLocating();
+        super.onDestroy();
+    }
+
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == 10 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) locate();
+        else message("Location permission declined. Search by city instead.");
+    }
+
+    void locate() {
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 10);
+            return;
+        }
+        stopLocating();
+        status.setText("Finding approximate location…");
+        LocationManager manager = getSystemService(LocationManager.class);
+        listener = new LocationListener() {
+            public void onLocationChanged(Location point) {
+                if (listener != this) return;
+                stopLocating();
+                JSONObject place = new JSONObject();
+                try {
+                    place.put("latitude", Math.round(point.getLatitude() * 100) / 100.0);
+                    place.put("longitude", Math.round(point.getLongitude() * 100) / 100.0);
+                    place.put("name", "Current location");
+                    city.setText("");
+                    save(place);
+                } catch (JSONException error) { message("Invalid coordinates."); }
+            }
+            public void onProviderEnabled(String name) {}
+            public void onProviderDisabled(String name) {}
+            public void onStatusChanged(String name, int state, Bundle extras) {}
+        };
+        try {
+            handler.postDelayed(timeout, 20000);
+            manager.requestSingleUpdate(LocationManager.NETWORK_PROVIDER, listener, Looper.getMainLooper());
+        } catch (IllegalArgumentException | SecurityException ex) { timeout.run(); }
+    }
+
     void find(String query) {
+        stopLocating();
         if (query.length() < 2) { status.setText("Enter at least two letters."); return; }
         search.setEnabled(false);
         status.setText("Searching…");
@@ -143,7 +255,7 @@ public class Setup extends Activity {
             Deck.refresh(this);
             message(p.getBoolean("failed", false) ? "Saved. Weather unavailable. Try again later." :
                 "Saved · " + p.getString("temp", "") + " " + p.getString("condition", "")
-                + "\nLong-press your home screen and select Widgets → Dayglance.");
+                + "\nLong-press your home screen and select Widgets → Skytime.");
         });
     }
 }

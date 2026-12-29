@@ -25,12 +25,12 @@ jobs:
           mkdir -m 700 .signing
           printf '%s' "$KEY" | base64 -d > .signing/release.jks
           ./gradlew assembleRelease
-          cp build/outputs/apk/release/Dayglance-release.apk Dayglance.apk
-          sha256sum Dayglance.apk > SHA256SUMS
+          cp build/outputs/apk/release/Skytime-release.apk Skytime.apk
+          sha256sum Skytime.apk > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            Dayglance.apk
+            Skytime.apk
             SHA256SUMS
           generate_release_notes: true
           prerelease: ${{ startsWith(github.ref_name, 'v0.') }}

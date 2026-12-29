@@ -15,5 +15,5 @@ jobs:
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: dayglance-debug
+          name: skytime-debug
           path: build/outputs/apk/debug/*.apk

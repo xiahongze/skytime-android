@@ -22,5 +22,8 @@
             <TextView android:id="@+id/summary" style="@style/White" android:layout_width="wrap_content"
                 android:maxLines="1" android:ellipsize="end"/>
         </LinearLayout>
+        <TextView android:id="@+id/bulletin" style="@style/White" android:visibility="gone"
+            android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#FFDF96" android:background="#CA231D18"/>
     </LinearLayout>
 </LinearLayout>
