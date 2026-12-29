@@ -15,5 +15,5 @@ jobs:
       - run: ./gradlew testDebugUnitTest lintDebug assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: day-deck-debug
+          name: dayglance-debug
           path: build/outputs/apk/debug/*.apk

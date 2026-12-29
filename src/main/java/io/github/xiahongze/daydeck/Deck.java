@@ -56,9 +56,11 @@ public class Deck extends AppWidgetProvider {
         if (coords.isEmpty()) return;
         try {
             JSONObject now = fetch("https://api.open-meteo.com/v1/forecast?" + coords
-                + "&current=temperature_2m,weather_code&timeformat=unixtime").getJSONObject("current");
+                + "&current=temperature_2m,weather_code,is_day&timeformat=unixtime").getJSONObject("current");
             if (!coords.equals(p.getString("coords", ""))) return;
             p.edit().putString("temp", Math.round(now.getDouble("temperature_2m")) + "°C")
+                .putInt("code", now.getInt("weather_code"))
+                .putBoolean("day", now.getInt("is_day") == 1)
                 .putString("condition", condition(now.getInt("weather_code")))
                 .putLong("stamp", now.getLong("time") * 1000).putBoolean("failed", false).apply();
         } catch (Exception ex) {
@@ -79,7 +81,7 @@ public class Deck extends AppWidgetProvider {
         long stamp = p.getLong("stamp", 0);
         boolean failed = p.getBoolean("failed", false);
         boolean stale = failed || System.currentTimeMillis() - stamp > 7200000;
-        String place = p.getString("place", "Day Deck");
+        String place = p.getString("place", "Dayglance");
         String temp = p.getString("temp", "—");
         String detail = stamp == 0 ? (failed ? "Retry setup" :
             (p.contains("coords") ? "Updating…" : "Set up")) :
@@ -88,11 +90,21 @@ public class Deck extends AppWidgetProvider {
             v.setTextViewText(R.id.place, place);
             v.setTextViewText(R.id.reading, temp);
             v.setTextViewText(R.id.detail, detail);
+            v.setTextViewText(R.id.source, "Open-Meteo" + (stamp == 0 ? "" :
+                " · " + android.text.format.DateFormat.format("HH:mm", stamp)));
         } else {
-            v.setTextViewText(R.id.weather, detail + "  " + temp + "  " + place);
+            int code = p.getInt("code", -1);
+            boolean day = p.getBoolean("day", true);
+            boolean show = stamp != 0 && code >= 0 && !stale;
+            v.setViewVisibility(R.id.symbol, show ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (show) {
+                v.setImageViewBitmap(R.id.first, Sky.frame(code, day, 0));
+                v.setImageViewBitmap(R.id.second, Sky.frame(code, day, 1));
+            }
+            String summary = (show ? "" : detail + "  ") + temp + " " + place;
+            v.setTextViewText(R.id.summary, summary);
+            v.setContentDescription(R.id.weather, detail + ", " + temp + ", " + place + ", Open-Meteo");
         }
-        v.setTextViewText(R.id.source, "Open-Meteo" + (stamp == 0 ? "" :
-            " · " + android.text.format.DateFormat.format("HH:mm", stamp)));
         link(c, v, R.id.time, new Intent(AlarmClock.ACTION_SHOW_ALARMS));
         link(c, v, R.id.date, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR));
         String pkg = p.getString("app", "");
@@ -100,7 +112,6 @@ public class Deck extends AppWidgetProvider {
             c.getPackageManager().getLaunchIntentForPackage(pkg);
         if (weather == null) weather = new Intent(c, Setup.class);
         link(c, v, R.id.weather, weather);
-        if (!card) link(c, v, R.id.source, weather);
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Deck.class), v);
     }
 }

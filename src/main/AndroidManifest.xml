@@ -6,7 +6,7 @@
             <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
     </queries>
-    <application android:label="Day Deck" android:icon="@drawable/icon" android:allowBackup="false"
+    <application android:label="Dayglance" android:icon="@drawable/icon" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".Setup" android:exported="true">
             <intent-filter>

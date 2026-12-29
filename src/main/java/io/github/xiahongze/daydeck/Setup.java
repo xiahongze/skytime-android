@@ -44,7 +44,7 @@ public class Setup extends Activity {
         });
         setContentView(scroll);
         SharedPreferences prefs = Deck.prefs(this);
-        label("Day Deck", 34);
+        label("Dayglance", 34);
         label("Tap the time for alarms, the date for your calendar and the temperature for your chosen app.", 16);
         card = new CheckBox(this);
         card.setText("Use blue card instead of transparent layout");
@@ -62,7 +62,7 @@ public class Setup extends Activity {
         choices.sort(new ResolveInfo.DisplayNameComparator(pm));
         List<String> names = new ArrayList<>();
         packages.add("");
-        names.add("Day Deck settings");
+        names.add("Dayglance settings");
         int selected = 0;
         for (ResolveInfo item : choices) {
             String pkg = item.activityInfo.packageName;
@@ -143,7 +143,7 @@ public class Setup extends Activity {
             Deck.refresh(this);
             message(p.getBoolean("failed", false) ? "Saved. Weather unavailable. Try again later." :
                 "Saved · " + p.getString("temp", "") + " " + p.getString("condition", "")
-                + "\nLong-press your home screen and select Widgets → Day Deck.");
+                + "\nLong-press your home screen and select Widgets → Dayglance.");
         });
     }
 }

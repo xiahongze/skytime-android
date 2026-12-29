@@ -1,12 +1,26 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:gravity="center" android:orientation="vertical">
-    <TextClock android:id="@+id/date" style="@style/White"
-        android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"/>
-    <TextClock android:id="@+id/time" style="@style/White"
-        android:layout_height="0dp" android:layout_weight="1"
-        android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="68sp"
-        android:fontFamily="sans-serif-medium" android:format12Hour="hh:mm" android:format24Hour="HH:mm"/>
-    <TextView android:id="@+id/weather" style="@style/White"/>
-    <TextView android:id="@+id/source" style="@style/White" android:textSize="11sp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:orientation="vertical">
+        <TextClock android:id="@+id/date" style="@style/White"
+            android:layout_height="38dp" android:textSize="18sp"
+            android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"/>
+        <TextClock android:id="@+id/time" style="@style/White"
+            android:layout_height="104dp" android:layout_weight="1"
+            android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="84sp"
+            android:includeFontPadding="false" android:textStyle="bold"
+            android:format12Hour="hh:mm" android:format24Hour="HH:mm"/>
+        <LinearLayout android:id="@+id/weather" android:layout_width="match_parent"
+            android:layout_height="38dp" android:gravity="center">
+            <ViewFlipper android:id="@+id/symbol" android:layout_width="24dp" android:layout_height="24dp"
+                android:layout_marginEnd="5dp" android:autoStart="true" android:flipInterval="1600"
+                android:inAnimation="@android:anim/fade_in" android:outAnimation="@android:anim/fade_out">
+                <ImageView android:id="@+id/first" android:layout_width="match_parent" android:layout_height="match_parent"/>
+                <ImageView android:id="@+id/second" android:layout_width="match_parent" android:layout_height="match_parent"/>
+            </ViewFlipper>
+            <TextView android:id="@+id/summary" style="@style/White" android:layout_width="wrap_content"
+                android:maxLines="1" android:ellipsize="end"/>
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>
