@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew testDebugUnitTest lintDebug
+      - name: Verify tag
+        run: grep -Fx "        versionName '${GITHUB_REF_NAME#v}'" build.gradle
+      - name: Sign APK
+        env:
+          KEY: ${{ secrets.SIGN_KEY }}
+          SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
+        run: |
+          mkdir -m 700 .signing
+          printf '%s' "$KEY" | base64 -d > .signing/release.jks
+          ./gradlew assembleRelease
+          cp build/outputs/apk/release/DayDeck-release.apk DayDeck.apk
+          sha256sum DayDeck.apk > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            DayDeck.apk
+            SHA256SUMS
+          generate_release_notes: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}

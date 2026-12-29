@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/card" android:gravity="center_vertical" android:paddingHorizontal="14dp">
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextClock android:id="@+id/time" android:layout_width="match_parent" android:layout_height="56dp"
+            android:format12Hour="h:mm" android:format24Hour="HH:mm" android:gravity="center_vertical"
+            android:textColor="#FFFFFF" android:fontFamily="sans-serif-light" android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="48sp"/>
+        <TextClock android:id="@+id/date" android:layout_width="match_parent" android:layout_height="42dp"
+            android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"
+            android:textColor="#BEF5F0" android:textSize="16sp" android:maxLines="1"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/weather" android:orientation="vertical" android:gravity="center_vertical"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:id="@+id/place" android:layout_width="match_parent" android:layout_height="20dp"
+            android:gravity="end|center_vertical" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#FFFFFF" android:textSize="14sp"/>
+        <TextView android:id="@+id/reading" android:layout_width="match_parent" android:layout_height="38dp"
+            android:gravity="end|center_vertical" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#FFE3A3" android:textSize="28sp"/>
+        <TextView android:id="@+id/detail" android:layout_width="match_parent" android:layout_height="20dp"
+            android:gravity="end|center_vertical" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#FFFFFF" android:textSize="14sp"/>
+        <TextView android:id="@+id/source" android:layout_width="match_parent" android:layout_height="18dp"
+            android:gravity="end|center_vertical" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#BEF5F0" android:textSize="11sp"/>
+    </LinearLayout>
+</LinearLayout>

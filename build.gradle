@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '9.3.2' }
+
+android {
+    namespace 'io.github.xiahongze.daydeck'
+    compileSdk 36
+    defaultConfig {
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+    signingConfigs {
+        publish {
+            storeFile file('.signing/release.jks')
+            storePassword System.getenv('SIGN_PASSWORD')
+            keyAlias 'daydeck'
+            keyPassword System.getenv('SIGN_PASSWORD')
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.publish }
+    }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
