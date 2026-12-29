@@ -144,9 +144,13 @@ public class Setup extends Activity {
         android.appwidget.AppWidgetManager manager = android.appwidget.AppWidgetManager.getInstance(this);
         if (widgetId == 0 && manager.isRequestPinAppWidgetSupported()) {
             Button pin = new Button(this);
-            pin.setText("Add widget to home screen");
+            pin.setText("Add Skytime · 4 × 2");
             pin.setOnClickListener(v -> manager.requestPinAppWidget(new ComponentName(this, Deck.class), null, null));
             panel.addView(pin);
+            Button compact = new Button(this);
+            compact.setText("Add Skytime Compact · 2 × 2");
+            compact.setOnClickListener(v -> manager.requestPinAppWidget(new ComponentName(this, Compact.class), null, null));
+            panel.addView(compact);
         }
         label("Open-Meteo receives your search and selected coordinates. Its readings may differ from your weather app. Location search uses GeoNames.", 14)
             .setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/"))));

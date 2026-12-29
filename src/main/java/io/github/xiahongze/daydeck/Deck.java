@@ -67,7 +67,14 @@ public class Deck extends AppWidgetProvider {
         });
     }
 
+    static boolean hasWidgets(Context context) {
+        AppWidgetManager widgets = AppWidgetManager.getInstance(context);
+        return widgets.getAppWidgetIds(new ComponentName(context, Deck.class)).length > 0
+            || widgets.getAppWidgetIds(new ComponentName(context, Compact.class)).length > 0;
+    }
+
     @Override public void onDisabled(Context context) {
+        if (hasWidgets(context)) return;
         context.getSystemService(android.app.job.JobScheduler.class).cancel(UpdateJob.ID);
         context.getSystemService(android.app.job.JobScheduler.class).cancel(UpdateJob.NOW);
     }
@@ -103,8 +110,20 @@ public class Deck extends AppWidgetProvider {
 
     static void render(Context c) {
         SharedPreferences p = prefs(c);
-        boolean card = p.getBoolean("card", false);
+        renderSize(c, p, Deck.class, p.getBoolean("card", false));
+        renderSize(c, p, Compact.class, false);
+    }
+
+    private static void renderSize(Context c, SharedPreferences p, Class<?> type, boolean card) {
+        ComponentName component = new ComponentName(c, type);
+        AppWidgetManager widgets = AppWidgetManager.getInstance(c);
+        if (widgets.getAppWidgetIds(component).length == 0) return;
+        boolean compact = type == Compact.class;
         RemoteViews v = new RemoteViews(c.getPackageName(), card ? R.layout.deck : R.layout.clear);
+        if (compact) {
+            v.setTextViewTextSize(R.id.date, android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            v.setTextViewTextSize(R.id.summary, android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+        }
         long stamp = p.getLong("stamp", 0);
         boolean failed = p.getBoolean("failed", false);
         boolean stale = failed || System.currentTimeMillis() - stamp > 7200000;
@@ -130,7 +149,7 @@ public class Deck extends AppWidgetProvider {
                 v.setImageViewBitmap(R.id.first, Sky.frame(code, day, 0));
                 v.setImageViewBitmap(R.id.second, Sky.frame(code, day, 1));
             }
-            String summary = (show ? "" : detail + "  ") + temp + " " + place;
+            String summary = (show ? "" : detail + "  ") + temp + (compact ? "" : " " + place);
             v.setTextViewText(R.id.summary, summary);
             v.setContentDescription(R.id.weather, detail + ", " + temp + ", " + place + ", Open-Meteo");
         }
@@ -142,6 +161,6 @@ public class Deck extends AppWidgetProvider {
             c.getPackageManager().getLaunchIntentForPackage(pkg);
         if (weather == null) weather = new Intent(c, Setup.class);
         link(c, v, R.id.weather, weather);
-        AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Deck.class), v);
+        widgets.updateAppWidget(component, v);
     }
 }

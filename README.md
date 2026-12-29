@@ -17,12 +17,21 @@ The widget gets its reading from [Open-Meteo](https://open-meteo.com/). Choosing
 1. On Android 8 or later, visit [Releases](https://github.com/xiahongze/skytime-android/releases). Expand **Assets** on the newest release, including prereleases, and download **Skytime.apk**. The ZIP and tar.gz files contain source code.
 2. Open the APK. If Android asks, allow your browser or file manager to install unknown apps, then turn that permission off after installing. To update, install a newer signed APK over the old version.
 3. Open **Skytime** from your app drawer. Choose an app, enter a city or suburb and tap **Find location and save**. Select the correct region. The picker lists only installed copies of BOM Weather, AccuWeather, The Weather Channel and Windy.com. Changes save immediately.
-4. Tap **Add widget to home screen** and confirm, or long-press an empty home screen area and choose **Widgets → Skytime**. Start at 4 × 2 cells. Long-press and drag the handles to make the clock larger.
+4. Scroll down and tap **Add Skytime · 4 × 2** or **Add Skytime Compact · 2 × 2** and confirm. These buttons appear on launchers that support pinning. Alternatively, long-press an empty home screen area and choose **Widgets → Skytime**.
 5. Test all three shortcuts. To replace an existing Motorola widget, long-press the old widget and choose **Remove** once you're happy with Skytime.
 
 To edit a widget, long-press it and choose the settings or edit action if offered by the launcher. You can also tap the gear at the top right of the transparent widget, the Open-Meteo line on the blue card, or open Skytime in the app drawer.
 
 All instances share one location and app selection. The clock follows the phone's time zone and 12/24-hour setting. If the selected app disappears, tap the weather to return to setup.
+
+## Widget stacks on Motorola
+
+[Motorola requires the widgets in a stack to have the same grid size](https://help.motorola.com/hc/3686/17/global/en-us/CGd0e407.html). Long-press the existing widget, choose the stack action and select the matching Skytime entry. If the size differs, resize the existing widget first where supported. The launcher controls which entries are offered.
+
+- **Skytime Clock & Weather** starts at 4 × 2 and supports transparent and blue card layouts.
+- **Skytime Compact** starts at 2 × 2. It uses the transparent clock with a shorter weather line. Tap its gear to change settings.
+
+If the picker still lists an older app name after an update, try the pin buttons in Skytime. Pinning creates a standalone widget. It cannot insert one into an existing stack.
 
 ## Weather and privacy
 

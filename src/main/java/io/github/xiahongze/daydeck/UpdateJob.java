@@ -1,7 +1,6 @@
 package io.github.xiahongze.daydeck;
 
 import android.app.job.*;
-import android.appwidget.AppWidgetManager;
 import android.content.*;
 import java.util.concurrent.Future;
 
@@ -16,8 +15,7 @@ public class UpdateJob extends JobService {
     }
 
     static void schedule(Context context) {
-        if (AppWidgetManager.getInstance(context).getAppWidgetIds(
-                new ComponentName(context, Deck.class)).length == 0) return;
+        if (!Deck.hasWidgets(context)) return;
         JobScheduler jobs = context.getSystemService(JobScheduler.class);
         long interval = Deck.prefs(context).getInt("minutes", 30) * 60000L;
         JobInfo existing = jobs.getPendingJob(ID);

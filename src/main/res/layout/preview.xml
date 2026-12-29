@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/card" android:orientation="vertical" android:gravity="center"
+    android:padding="8dp">
+    <TextView style="@style/White" android:text="Tue, 16 Jan" android:textSize="13sp"/>
+    <TextView style="@style/White" android:layout_height="0dp" android:layout_weight="1"
+        android:autoSizeTextType="uniform" android:autoSizeMaxTextSize="64sp"
+        android:maxLines="1" android:textStyle="bold" android:text="10:08"/>
+    <TextView style="@style/White" android:text="☀︎  24°C" android:textColor="#FFDF96"/>
+</LinearLayout>
